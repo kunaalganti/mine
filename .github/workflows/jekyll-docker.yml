@@ -1,0 +1,1018 @@
+name: Jekyll site CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build the site in the jekyll/builder container
+      run: |
+        docker run \
+        -v ${{ github.workspace }}:/srv/jekyll -v ${{ github.workspace }}/_site:/srv/jekyll/_site \
+        jekyll/builder:latest /bin/bash -c "chmod -R 777 /srv/jekyll && jekyll build --future"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apparel Analytics Platform</title>
+  <style>
+    :root {
+      --color-bg-1: rgba(59, 130, 246, 0.08);
+      --color-bg-3: rgba(34, 197, 94, 0.08);
+      --color-bg-6: rgba(249, 115, 22, 0.08);
+      --color-primary: #21808d;
+      --color-primary-hover: #1d7480;
+      --color-primary-active: #1a6873;
+      --color-background: #fcfcf9;
+      --color-surface: #fffefd;
+      --color-text: #13343b;
+      --color-text-secondary: #626c71;
+      --color-border: rgba(94, 82, 64, 0.2);
+      --radius-base: 8px;
+      --font-family-base: "FKGroteskNeue", "Geist", "Inter", -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    html {
+      font-family: var(--font-family-base);
+      color: var(--color-text);
+      background: var(--color-background);
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--color-background);
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+    h1 {
+      margin: 0 0 24px 0;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      font-size: 2.2rem;
+    }
+    .dashboard-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    .card {
+      background: var(--color-surface);
+      box-shadow: var(--shadow-sm);
+      border-radius: var(--radius-base);
+      border: 1px solid var(--color-border);
+      padding: 20px 24px;
+      min-width: 260px;
+      flex: 1 1 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--color-primary);
+    }
+    .card-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+    .analysis-section {
+      margin-top: 32px;
+    }
+    label {
+      font-weight: 500;
+      font-size: 0.97rem;
+      color: var(--color-text-secondary);
+      display: block;
+      margin-bottom: 4px;
+    }
+    select, input[type="date"] {
+      padding: 6px 12px;
+      border-radius: var(--radius-base);
+      border: 1px solid var(--color-border);
+      font-size: 1rem;
+      background: #fff;
+    }
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 1rem;
+      background: var(--color-surface);
+      border-radius: var(--radius-base);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    th, td {
+      border: 1px solid var(--color-border);
+      padding: 9px 15px;
+      text-align: left;
+    }
+    th {
+      background: var(--color-bg-1);
+      color: var(--color-primary);
+    }
+    tr:nth-child(even) td {
+      background: var(--color-bg-3);
+    }
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin: 24px 0 8px 0;
+      color: var(--color-text);
+    }
+    .trend-chart {
+      height: 260px;
+    }
+    .status-ok {
+      color: #21808d;
+      font-weight: 600;
+    }
+    .status-risk {
+      color: #e68161;
+      font-weight: 600;
+    }
+    .category-legend {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .legend-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .login-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: var(--color-background);
+    }
+    .login-card {
+      background: var(--color-surface);
+      border-radius: var(--radius-base);
+      border: 1px solid var(--color-border);
+      box-shadow: var(--shadow-lg);
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .tab-nav {
+      display: flex;
+      background: var(--color-surface);
+      border-bottom: 2px solid var(--color-border);
+      padding: 0 24px;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 14px 24px;
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover {
+      color: var(--color-text);
+      background: var(--color-bg-1);
+    }
+    .tab-btn.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-base);
+      font-size: 1rem;
+      font-family: var(--font-family-base);
+    }
+    .form-control:focus {
+      outline: 2px solid var(--color-primary);
+      border-color: var(--color-primary);
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius-base);
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn--primary {
+      background: var(--color-primary);
+      color: #fff;
+    }
+    .btn--primary:hover {
+      background: var(--color-primary-hover);
+    }
+    .btn--primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn--secondary {
+      background: var(--color-secondary);
+      color: var(--color-text);
+    }
+    .btn--secondary:hover {
+      background: var(--color-secondary-hover);
+    }
+    .btn--outline {
+      background: transparent;
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+    }
+    .btn--outline:hover {
+      background: var(--color-secondary);
+    }
+    .btn--sm {
+      padding: 6px 14px;
+      font-size: 0.9rem;
+    }
+    .btn--full-width {
+      width: 100%;
+    }
+    @media (max-width: 900px) {
+      .dashboard-grid {
+        flex-direction: column;
+      }
+      .card {
+        min-width: unset;
+      }
+      .tab-nav {
+        overflow-x: auto;
+      }
+      .tab-btn {
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Main App -->
+  <div id="main-app">
+    <!-- Header with user info and logout -->
+    <div style="background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center;">
+      <h2 style="margin: 0; font-size: 1.3rem;">Crepdog Crew Analytics</h2>
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <span style="color: var(--color-text-secondary); font-size: 0.95rem;">Crepdog Crew Dashboard</span>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+      <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+      <button class="tab-btn" data-tab="upload">Data Upload</button>
+      <button class="tab-btn" data-tab="api">API Integration</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </div>
+
+    <!-- Dashboard Tab -->
+    <div id="tab-dashboard" class="tab-content active">
+      <div class="container">
+        <h1>Sales Dashboard</h1>
+        <div class="filters-row">
+      <div>
+        <label for="from-date">From Date</label>
+        <input type="date" id="from-date" />
+      </div>
+      <div>
+        <label for="to-date">To Date</label>
+        <input type="date" id="to-date" />
+      </div>
+      <div>
+        <label for="category">Category</label>
+        <select id="category">
+          <option value="all">All Categories</option>
+          <option value="t-shirt">T-Shirts</option>
+          <option value="hoodie">Hoodies</option>
+          <option value="jeans">Jeans</option>
+          <option value="outerwear">Outerwear</option>
+          <option value="sneakers">Sneakers</option>
+          <option value="accessories">Accessories</option>
+        </select>
+      </div>
+      <div>
+        <label for="store">Store</label>
+        <select id="store">
+          <option value="all">All Stores</option>
+          <option value="online">Online</option>
+          <option value="delhi">Delhi DLF</option>
+          <option value="mumbai">Mumbai Bandra</option>
+          <option value="bangalore">Bengaluru UB City</option>
+        </select>
+      </div>
+    </div>
+    <div class="dashboard-grid" id="dashboard-summary">
+      <!-- Dashboard cards are injected by JS -->
+    </div>
+
+    <div class="analysis-section">
+      <div class="section-title">Daily Sales Table</div>
+      <div style="overflow-x:auto;">
+        <table id="sales-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Store</th>
+              <th>Units Sold</th>
+              <th>Revenue</th>
+              <th>COGS</th>
+              <th>Gross Margin</th>
+              <th>Refunds</th>
+              <th>Footfall</th>
+              <th>ROAS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Rows injected -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="analysis-section">
+      <div class="section-title">Trend Forecasting (Revenue &amp; Inventory)</div>
+      <canvas id="trendChart" class="trend-chart"></canvas>
+    </div>
+
+    <div class="analysis-section">
+      <div class="section-title">Category Wise Sales</div>
+      <canvas id="categoryChart" height="220"></canvas>
+      <div class="category-legend" id="category-legend"></div>
+    </div>
+
+    <div class="analysis-section">
+      <div class="section-title">Cashflow &amp; Working Capital</div>
+      <table id="cashflow-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Opening Cash</th>
+            <th>Receipts</th>
+            <th>Payments</th>
+            <th>Closing Cash</th>
+            <th>Working Capital</th>
+            <th>Inventory Days</th>
+            <th>Turnover</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Cashflow rows -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="analysis-section">
+      <div class="section-title">Budgeting / AOP Tracking</div>
+      <table id="budget-table">
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Budgeted Revenue</th>
+            <th>Actual Revenue</th>
+            <th>Budgeted COGS</th>
+            <th>Actual COGS</th>
+            <th>Variance (%)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Budget rows -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="analysis-section">
+      <div class="section-title">Hiring Pipeline</div>
+      <table id="hiring-table">
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th>Count</th>
+            <th>Avg. Cost/Lead</th>
+            <th>Total Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Hiring rows -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+  </div>
+
+  <!-- Data Upload Tab -->
+  <div id="tab-upload" class="tab-content">
+    <div class="container">
+      <h1>Data Upload</h1>
+      <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <h3 style="margin-top: 0;">Upload Excel Files</h3>
+        <p style="color: var(--color-text-secondary); margin-bottom: 24px;">
+          Upload your sales data in Excel format (.xlsx, .xls, .csv). The system will parse and integrate the data automatically.
+        </p>
+        
+        <div style="border: 2px dashed var(--color-border); border-radius: var(--radius-base); padding: 40px; text-align: center; margin-bottom: 24px;">
+          <input type="file" id="file-input" accept=".xlsx,.xls,.csv" style="display: none;">
+          <button id="upload-btn" class="btn btn--primary" style="margin-bottom: 12px;">
+            Choose File
+          </button>
+          <p id="file-name" style="color: var(--color-text-secondary); font-size: 0.9rem;">No file selected</p>
+        </div>
+
+        <div id="upload-status" style="display: none; padding: 16px; border-radius: var(--radius-base); margin-bottom: 16px;"></div>
+
+        <button id="process-btn" class="btn btn--primary btn--full-width" disabled>
+          Process & Import Data
+        </button>
+
+        <div style="margin-top: 32px;">
+          <h4>Recent Uploads</h4>
+          <table style="margin-top: 12px;">
+            <thead>
+              <tr>
+                <th>Filename</th>
+                <th>Upload Date</th>
+                <th>Rows Imported</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="upload-history">
+              <tr>
+                <td>sales_nov_2025.xlsx</td>
+                <td>2025-11-24 14:32</td>
+                <td>1,247</td>
+                <td><span class="status-ok">Success</span></td>
+              </tr>
+              <tr>
+                <td>inventory_q4.csv</td>
+                <td>2025-11-20 09:15</td>
+                <td>892</td>
+                <td><span class="status-ok">Success</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Integration Tab -->
+  <div id="tab-api" class="tab-content">
+    <div class="container">
+      <h1>API Integration</h1>
+      <div class="dashboard-grid">
+        <div class="card">
+          <h3 style="margin-top: 0;">Shopify Integration</h3>
+          <p style="color: var(--color-text-secondary); font-size: 0.9rem;">Connect your Shopify store for real-time sales data</p>
+          <input type="text" class="form-control" placeholder="Store URL" style="margin-bottom: 8px;">
+          <input type="password" class="form-control" placeholder="API Key" style="margin-bottom: 16px;">
+          <button class="btn btn--primary btn--full-width">Connect Shopify</button>
+          <div style="margin-top: 12px; padding: 8px; background: var(--color-bg-3); border-radius: 4px; font-size: 0.85rem;">
+            Status: <span class="status-risk">Not Connected</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0;">Payment Gateway</h3>
+          <p style="color: var(--color-text-secondary); font-size: 0.9rem;">Sync payment data from Razorpay/Stripe</p>
+          <select class="form-control" style="margin-bottom: 8px;">
+            <option>Select Gateway</option>
+            <option>Razorpay</option>
+            <option>Stripe</option>
+            <option>PayU</option>
+          </select>
+          <input type="password" class="form-control" placeholder="API Secret" style="margin-bottom: 16px;">
+          <button class="btn btn--primary btn--full-width">Connect Gateway</button>
+          <div style="margin-top: 12px; padding: 8px; background: var(--color-bg-3); border-radius: 4px; font-size: 0.85rem;">
+            Status: <span class="status-risk">Not Connected</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0;">Google Analytics</h3>
+          <p style="color: var(--color-text-secondary); font-size: 0.9rem;">Import traffic and conversion data</p>
+          <input type="text" class="form-control" placeholder="Property ID" style="margin-bottom: 8px;">
+          <input type="password" class="form-control" placeholder="API Token" style="margin-bottom: 16px;">
+          <button class="btn btn--primary btn--full-width">Connect Analytics</button>
+          <div style="margin-top: 12px; padding: 8px; background: var(--color-bg-3); border-radius: 4px; font-size: 0.85rem;">
+            Status: <span class="status-risk">Not Connected</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0;">Inventory Management</h3>
+          <p style="color: var(--color-text-secondary); font-size: 0.9rem;">Sync with Zoho/TradeGecko inventory</p>
+          <select class="form-control" style="margin-bottom: 8px;">
+            <option>Select System</option>
+            <option>Zoho Inventory</option>
+            <option>TradeGecko</option>
+            <option>Custom API</option>
+          </select>
+          <input type="password" class="form-control" placeholder="API Key" style="margin-bottom: 16px;">
+          <button class="btn btn--primary btn--full-width">Connect Inventory</button>
+          <div style="margin-top: 12px; padding: 8px; background: var(--color-bg-3); border-radius: 4px; font-size: 0.85rem;">
+            Status: <span class="status-risk">Not Connected</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 32px;">
+        <h2 class="section-title">Webhook Configuration</h2>
+        <div class="card">
+          <p style="color: var(--color-text-secondary); margin-bottom: 16px;">
+            Configure webhooks to receive real-time data updates from your systems
+          </p>
+          <div style="background: var(--color-bg-1); padding: 12px; border-radius: 4px; font-family: monospace; font-size: 0.85rem; margin-bottom: 16px;">
+            https://analytics.crepdogcrew.com/api/webhook/ingest
+          </div>
+          <button class="btn btn--secondary">Copy Webhook URL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Tab -->
+  <div id="tab-settings" class="tab-content">
+    <div class="container">
+      <h1>Settings</h1>
+      <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <h3 style="margin-top: 0;">Data Persistence</h3>
+        <p style="color: var(--color-text-secondary); margin-bottom: 16px;">
+          Configure how your data is stored and synced
+        </p>
+        
+        <div style="margin-bottom: 24px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="auto-save" checked>
+            <span>Auto-save changes</span>
+          </label>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="cloud-sync" checked>
+            <span>Enable cloud synchronization</span>
+          </label>
+          <p style="font-size: 0.85rem; color: var(--color-text-secondary); margin: 8px 0 0 28px;">
+            Data will be synced to cloud storage every 5 minutes
+          </p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label>Data Retention Period</label>
+          <select class="form-control" style="margin-top: 4px;">
+            <option>30 days</option>
+            <option>90 days</option>
+            <option selected>1 year</option>
+            <option>2 years</option>
+            <option>Forever</option>
+          </select>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--color-border); margin: 32px 0;">
+
+        <h3>Export Data</h3>
+        <p style="color: var(--color-text-secondary); margin-bottom: 16px;">
+          Download your complete dataset
+        </p>
+        <div style="display: flex; gap: 12px;">
+          <button class="btn btn--secondary">Export as CSV</button>
+          <button class="btn btn--secondary">Export as Excel</button>
+          <button class="btn btn--secondary">Export as JSON</button>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--color-border); margin: 32px 0;">
+
+        <h3>Danger Zone</h3>
+        <p style="color: var(--color-text-secondary); margin-bottom: 16px;">
+          Permanently delete all data (cannot be undone)
+        </p>
+        <button class="btn btn--outline" style="color: #c0152f; border-color: #c0152f;">
+          Clear All Data
+        </button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    // MOCK DATA--replace with live integration.
+    // Revenue/COGS/Category data for cards.
+    const summaryData = {
+      actualRevenue: 9215250,
+      businessCosts: 445000,
+      shippingExpenses: 182500,
+      retailMarketingExpenses: 219000,
+      cashflow: 5129000,
+      grossMargin: 6159000,
+      workingCapital: 2115000,
+      refunds: 42000,
+      retailRevenue: 5068000,
+      inventoryTurnover: 6.5,
+      inventoryDays: 52,
+      hiringCost: 220000,
+      categories: ['T-Shirts', 'Hoodies', 'Jeans', 'Outerwear', 'Sneakers', 'Accessories'],
+      categorySales: [2915000, 1680000, 1020000, 785000, 2410000, 400250],
+      categoryROAS: [7.2, 6.1, 4.8, 5.9, 7.0, 3.5],
+      foottfall: 15290,
+    };
+
+    function formatMoney(val) {
+      return '₹' + val.toLocaleString('en-IN', {minimumFractionDigits:0});
+    }
+
+    // Cards to show at the top of the dashboard: key metrics
+    const dashboardCards = [
+      { title: 'Actual Revenue', key: 'actualRevenue', format: formatMoney },
+      { title: 'Gross Margin', key: 'grossMargin', format: formatMoney },
+      { title: 'Corporate Business Cost', key: 'businessCosts', format: formatMoney },
+      { title: 'Shipping Expenses', key: 'shippingExpenses', format: formatMoney },
+      { title: 'Retail Marketing Expense', key: 'retailMarketingExpenses', format: formatMoney },
+      { title: 'Cashflow', key: 'cashflow', format: formatMoney },
+      { title: 'Working Capital', key: 'workingCapital', format: formatMoney },
+      { title: 'Refunds', key: 'refunds', format: formatMoney },
+      { title: 'Retail Revenue', key: 'retailRevenue', format: formatMoney },
+      { title: 'Inventory Turnover', key: 'inventoryTurnover', format: v => v },
+      { title: 'Inventory Days', key: 'inventoryDays', format: v => v },
+      { title: 'Hiring Cost', key: 'hiringCost', format: formatMoney },
+      { title: 'Retail Footfall', key: 'foottfall', format: v => v },
+    ];
+
+    function renderDashboardCards() {
+      const wrap = document.getElementById('dashboard-summary');
+      wrap.innerHTML = '';
+      dashboardCards.forEach(c => {
+        const v = summaryData[c.key];
+        if (v === undefined) return;
+        const value = c.format ? c.format(v) : v;
+        const html = `
+          <div class="card">
+            <div class="card-title">${c.title}</div>
+            <div class="card-value">${value}</div>
+          </div>
+        `;
+        wrap.insertAdjacentHTML('beforeend', html);
+      });
+    }
+
+    // Mock sales data by day
+    const salesRows = [
+      { date: '2025-11-22', product: 'CDC Tee Black', category: 'T-Shirts', store: 'Delhi DLF', units: 22, revenue: 49500, cogs: 15850, gross: 33650, refunds: 0, footfall: 320, roas: 6.7 },
+      { date: '2025-11-22', product: 'CDC Vintage Hoodie', category: 'Hoodies', store: 'Mumbai Bandra', units: 10, revenue: 61000, cogs: 29500, gross: 31500, refunds: 0, footfall: 172, roas: 6.2 },
+      { date: '2025-11-23', product: 'CDC Jean Classic', category: 'Jeans', store: 'Bengaluru UB City', units: 8, revenue: 34800, cogs: 12000, gross: 22800, refunds: 0, footfall: 155, roas: 4.3 },
+      { date: '2025-11-23', product: 'CDC Outerwear Olive', category: 'Outerwear', store: 'Delhi DLF', units: 4, revenue: 54000, cogs: 24800, gross: 29200, refunds: 0, footfall: 102, roas: 5.9 },
+      { date: '2025-11-24', product: 'CDC Air Sneakers', category: 'Sneakers', store: 'Online', units: 9, revenue: 129000, cogs: 75500, gross: 53500, refunds: 12900, footfall: 0, roas: 7.2 },
+      { date: '2025-11-24', product: 'CDC Tote Bag', category: 'Accessories', store: 'Mumbai Bandra', units: 13, revenue: 22600, cogs: 8900, gross: 13700, refunds: 1000, footfall: 75, roas: 3.4 },
+      { date: '2025-11-25', product: 'CDC Tee Gray', category: 'T-Shirts', store: 'Online', units: 18, revenue: 40500, cogs: 15120, gross: 25380, refunds: 0, footfall: 0, roas: 7.9 },
+      { date: '2025-11-25', product: 'CDC Jean Black', category: 'Jeans', store: 'Delhi DLF', units: 6, revenue: 27900, cogs: 8300, gross: 19600, refunds: 0, footfall: 180, roas: 5.1 },
+    ];
+
+    // Cashflow data
+    const cashflowRows = [
+      { date: '2025-11-22', opening: 312000, receipts: 81000, payments: 31000, closing: 362000, working: 126000, days: 54, turnover: 6.9 },
+      { date: '2025-11-23', opening: 362000, receipts: 54000, payments: 34000, closing: 382000, working: 133000, days: 52, turnover: 6.8 },
+      { date: '2025-11-24', opening: 382000, receipts: 159000, payments: 48000, closing: 493000, working: 139000, days: 51, turnover: 7.0 },
+      { date: '2025-11-25', opening: 493000, receipts: 68400, payments: 25900, closing: 535500, working: 149000, days: 50, turnover: 7.2 },
+    ];
+
+    // Budget/Actual data
+    const budgetRows = [
+      { month: 'Nov-25', budgetRev: 1280000, actualRev: 1321400, budgetCogs: 654000, actualCogs: 669750 },
+      { month: 'Oct-25', budgetRev: 1210000, actualRev: 1248900, budgetCogs: 635000, actualCogs: 639100 },
+      { month: 'Sep-25', budgetRev: 1140000, actualRev: 1101900, budgetCogs: 612000, actualCogs: 601500 },
+    ];
+
+    // Hiring pipeline
+    const hiringRows = [
+      { stage: 'Applicants', count: 102, avgCost: 218, total: 22236 },
+      { stage: 'Screened', count: 34, avgCost: 420, total: 14280 },
+      { stage: 'In-person Interview', count: 12, avgCost: 1200, total: 14400 },
+      { stage: 'Offer/Onboarded', count: 3, avgCost: 6700, total: 20100 },
+    ];
+
+    function renderSalesTable() {
+      const tbody = document.querySelector('#sales-table tbody');
+      tbody.innerHTML = '';
+      let filters = getFilters();
+      let filteredData = salesRows.filter(row =>
+        (filters.category === 'all' || row.category.toLowerCase() === filters.category) &&
+        (filters.store === 'all' || row.store.toLowerCase().includes(filters.store)) &&
+        (!filters.from || row.date >= filters.from) &&
+        (!filters.to || row.date <= filters.to)
+      );
+      filteredData.forEach(row => {
+        tbody.insertAdjacentHTML('beforeend', `
+          <tr>
+            <td>${row.date}</td>
+            <td>${row.product}</td>
+            <td>${row.category}</td>
+            <td>${row.store}</td>
+            <td>${row.units}</td>
+            <td>${formatMoney(row.revenue)}</td>
+            <td>${formatMoney(row.cogs)}</td>
+            <td>${formatMoney(row.gross)}</td>
+            <td>${formatMoney(row.refunds)}</td>
+            <td>${row.footfall || '-'}</td>
+            <td>${row.roas}</td>
+          </tr>
+        `);
+      });
+    }
+    function renderCashflowTable() {
+      const tbody = document.querySelector('#cashflow-table tbody');
+      tbody.innerHTML = '';
+      cashflowRows.forEach(r => {
+        tbody.insertAdjacentHTML('beforeend', `
+        <tr>
+          <td>${r.date}</td>
+          <td>${formatMoney(r.opening)}</td>
+          <td>${formatMoney(r.receipts)}</td>
+          <td>${formatMoney(r.payments)}</td>
+          <td>${formatMoney(r.closing)}</td>
+          <td>${formatMoney(r.working)}</td>
+          <td>${r.days}</td>
+          <td>${r.turnover}</td>
+        </tr>
+        `);
+      });
+    }
+    function renderBudgetTable() {
+      const tbody = document.querySelector('#budget-table tbody');
+      tbody.innerHTML = '';
+      budgetRows.forEach(row => {
+        let revDiff = (((row.actualRev - row.budgetRev) / row.budgetRev) * 100).toFixed(1);
+        let status = revDiff >= 0 ? '<span class="status-ok">On Target</span>' : '<span class="status-risk">Below Target</span>';
+        tbody.insertAdjacentHTML('beforeend', `
+          <tr>
+            <td>${row.month}</td>
+            <td>${formatMoney(row.budgetRev)}</td>
+            <td>${formatMoney(row.actualRev)}</td>
+            <td>${formatMoney(row.budgetCogs)}</td>
+            <td>${formatMoney(row.actualCogs)}</td>
+            <td>${revDiff}%</td>
+            <td>${status}</td>
+          </tr>
+        `);
+      });
+    }
+    function renderHiringTable() {
+      const tbody = document.querySelector('#hiring-table tbody');
+      tbody.innerHTML = '';
+      hiringRows.forEach(row => {
+        tbody.insertAdjacentHTML('beforeend', `
+        <tr>
+          <td>${row.stage}</td>
+          <td>${row.count}</td>
+          <td>${formatMoney(row.avgCost)}</td>
+          <td>${formatMoney(row.total)}</td>
+        </tr>`);
+      });
+    }
+
+    function getFilters() {
+      return {
+        from: document.getElementById('from-date').value,
+        to: document.getElementById('to-date').value,
+        category: document.getElementById('category').value,
+        store: document.getElementById('store').value,
+      }
+    }
+
+    // Chart.js Revenue/Inventory trend
+    function renderTrendChart() {
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (window.trendChart) window.trendChart.destroy();
+      window.trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Sep-25', 'Oct-25', 'Nov-25', 'Dec-25', 'Jan-26', 'Feb-26'],
+          datasets: [
+            {
+              label: "Projected Revenue (₹ lac)",
+              data: [110, 125, 135, 146, 158, 171],
+              borderColor: "#21808d",
+              backgroundColor: "rgba(33,128,141,0.08)",
+              yAxisID: 'A'
+            },
+            {
+              label: "Inventory Level (Units 000)",
+              data: [92, 84, 75, 68, 60, 56],
+              borderColor: "#e68161",
+              backgroundColor: "rgba(230,129,97,0.08)",
+              yAxisID: 'B'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          interaction: {mode: 'index', intersect: false},
+          plugins: {
+            legend: {position: 'top'},
+          },
+          scales: {
+            A: {
+              type: 'linear',
+              position: 'left',
+              title:{display:true,text:'Revenue (₹ lac)'}
+            },
+            B: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              title:{display:true,text:'Inventory (000 units)'}
+            }
+          }
+        }
+      });
+    }
+
+    // Chart.js Category Pie Chart
+    function renderCategoryPie() {
+      const ctx = document.getElementById('categoryChart').getContext('2d');
+      if (window.categoryPie) window.categoryPie.destroy();
+      window.categoryPie = new Chart(ctx, {
+        type: "pie",
+        data: {
+          labels: summaryData.categories,
+          datasets: [{
+            data: summaryData.categorySales,
+            backgroundColor: [
+              "#21808d", "#a84b2f", "#e68161", "#338d53", "#ef5244", "#facc15"
+            ]
+          }]
+        },
+        options: {
+          plugins: {
+            legend: { display: false },
+          }
+        }
+      });
+      // Legend
+      const legendColors = ["#21808d", "#a84b2f", "#e68161", "#338d53", "#ef5244", "#facc15"];
+      let legend = '';
+      summaryData.categories.forEach((c, idx) => {
+        legend += `<span><span class="legend-box" style="background:${legendColors[idx]}"></span>${c}</span>`;
+      });
+      document.getElementById('category-legend').innerHTML = legend;
+    }
+
+    // Add event listeners only after elements exist
+    function attachEventListeners() {
+      const categoryEl = document.getElementById('category');
+      const storeEl = document.getElementById('store');
+      const fromDateEl = document.getElementById('from-date');
+      const toDateEl = document.getElementById('to-date');
+      
+      if (categoryEl) categoryEl.addEventListener('change', renderSalesTable);
+      if (storeEl) storeEl.addEventListener('change', renderSalesTable);
+      if (fromDateEl) fromDateEl.addEventListener('change', renderSalesTable);
+      if (toDateEl) toDateEl.addEventListener('change', renderSalesTable);
+    }
+
+    // Initialize dashboard on load
+    function initDashboard() {
+      attachEventListeners();
+      renderDashboardCards();
+      renderSalesTable();
+      renderCashflowTable();
+      renderBudgetTable();
+      renderHiringTable();
+      renderTrendChart();
+      renderCategoryPie();
+      renderRoasChart();
+      renderBudgetChart();
+      renderWorkingCapitalChart();
+    }
+
+    // Tab Navigation
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const tabName = this.getAttribute('data-tab');
+        
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        this.classList.add('active');
+        document.getElementById('tab-' + tabName).classList.add('active');
+        
+        // Re-render charts when switching to dashboard
+        if (tabName === 'dashboard') {
+          setTimeout(() => {
+            renderTrendChart();
+            renderCategoryPie();
+            renderRoasChart();
+            renderBudgetChart();
+            renderWorkingCapitalChart();
+          }, 100);
+        }
+      });
+    });
+
+    // File Upload Functionality
+    let selectedFile = null;
+
+    document.getElementById('upload-btn').addEventListener('click', function() {
+      document.getElementById('file-input').click();
+    });
+
+    document.getElementById('file-input').addEventListener('change', function(e) {
+      selectedFile = e.target.files[0];
+      if (selectedFile) {
+        document.getElementById('file-name').textContent = selectedFile.name;
+        document.getElementById('process-btn').disabled = false;
+      }
+    });
+
+    document.getElementById('process-btn').addEventListener('click', function() {
+      if (!selectedFile) return;
+      
+      const statusDiv = document.getElementById('upload-status');
+      statusDiv.style.display = 'block';
+      statusDiv.style.background = 'var(--color-bg-1)';
+      statusDiv.style.color = 'var(--color-primary)';
+      statusDiv.textContent = 'Processing file...';
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+          
+          statusDiv.style.background = 'var(--color-bg-3)';
+          statusDiv.textContent = `Success! Imported ${jsonData.length} rows from ${selectedFile.name}`;
+          
+          const now = new Date();
+          const dateStr = now.toISOString().slice(0, 16).replace('T', ' ');
+          const historyRow = `
+            <tr>
+              <td>${selectedFile.name}</td>
+              <td>${dateStr}</td>
+              <td>${jsonData.length.toLocaleString()}</td>
+              <td><span class="status-ok">Success</span></td>
+            </tr>
+          `;
+          document.getElementById('upload-history').insertAdjacentHTML('afterbegin', historyRow);
+          
+          selectedFile = null;
+          document.getElementById('file-name').textContent = 'No file selected';
+          document.getElementById('file-input').value = '';
+          document.getElementById('process-btn').disabled = true;
+        } catch (error) {
+          statusDiv.style.background = '#ffe6e6';
+          statusDiv.style.color = '#c0152f';
+          statusDiv.textContent = 'Error processing file: ' + error.message;
+        }
+      };
+      reader.readAsArrayBuffer(selectedFile);
+    });
+
+    // Initialize dashboard on page load
+    window.addEventListener('DOMContentLoaded', function() {
+      initDashboard();
+    });
+  </script>
+</body>
+</html>
